@@ -9,32 +9,47 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout del repositorio
+      - name: 📦 Checkout del repositorio
         uses: actions/checkout@v4
 
-      - name: Configurar Java
+      - name: ⚙️ Configurar Java
         uses: actions/setup-java@v4
         with:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Compilar y generar Javadoc
+      - name: 🧩 Compilar y generar Javadoc HTML
         run: |
-          mkdir -p docs/html
-          mvn -B javadoc:javadoc
+          echo "Generando documentación HTML..."
+          mvn -B clean javadoc:javadoc
+          echo "Contenido de target/site/apidocs:"
+          ls -R target/site/apidocs || true
 
-      - name: Instalar wkhtmltopdf
-        run: sudo apt-get update && sudo apt-get install -y wkhtmltopdf
+      - name: 🧰 Instalar wkhtmltopdf
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y wkhtmltopdf
 
-      - name: Generar un PDF por clase
+      - name: 📄 Convertir HTML a PDF (uno por clase)
         run: |
           mkdir -p docs/pdf
+          echo "Copiando documentación HTML a docs/html..."
+          mkdir -p docs/html
+          cp -r target/site/apidocs/* docs/html/ || true
+          echo "Buscando archivos HTML..."
+          find docs/html -name "*.html" -type f
+
+          echo "Convirtiendo archivos HTML a PDF..."
           for file in $(find docs/html -name "*.html" -type f); do
             filename=$(basename "$file" .html)
-            wkhtmltopdf --enable-local-file-access "$file" "docs/pdf/${filename}.pdf"
+            echo "Convirtiendo $filename.html → $filename.pdf"
+            wkhtmltopdf --enable-local-file-access "file://$(pwd)/$file" "docs/pdf/${filename}.pdf" || echo "Error al convertir $file"
           done
 
-      - name: Crear índice HTML para el PDF principal
+          echo "PDFs generados:"
+          ls docs/pdf || true
+
+      - name: 📚 Crear índice HTML temporal
         run: |
           echo "<html><head><meta charset='UTF-8'><title>Índice de documentación</title></head><body>" > docs/pdf/tmp_index.html
           echo "<h1>Documentación del proyecto</h1><ul>" >> docs/pdf/tmp_index.html
@@ -44,11 +59,16 @@ jobs:
           done
           echo "</ul></body></html>" >> docs/pdf/tmp_index.html
 
-      - name: Generar PDF principal con enlaces a otros PDFs
+      - name: 📘 Generar índice PDF
         run: |
-          wkhtmltopdf --enable-local-file-access docs/pdf/tmp_index.html docs/pdf/index.pdf
+          wkhtmltopdf --enable-local-file-access "file://$(pwd)/docs/pdf/tmp_index.html" "docs/pdf/index.pdf"
 
-      - name: Subir documentación como artefacto
+      - name: ✅ Verificar PDFs generados
+        run: |
+          echo "Archivos PDF generados:"
+          ls -lh docs/pdf
+
+      - name: 🚀 Subir PDFs como artefacto
         uses: actions/upload-artifact@v4
         with:
           name: Documentacion_Javadoc_PDF
