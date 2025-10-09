@@ -1,9 +1,3 @@
-<div>
-
-JavaScript is disabled on your browser.
-
-</div>
-
 <div class="flex-box">
 
 <div class="flex-header" role="banner">
