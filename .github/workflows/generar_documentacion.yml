@@ -1,4 +1,4 @@
-name: Deploy Javadoc HTML + PDF
+name: Deploy Javadoc HTML + PDFs individuales
 
 on:
   push:
@@ -24,7 +24,7 @@ jobs:
           distribution: 'temurin'
           java-version: 17
 
-      # 3️⃣ Instalar wkhtmltopdf para convertir HTML a PDF
+      # 3️⃣ Instalar wkhtmltopdf
       - name: Instalar wkhtmltopdf
         run: sudo apt-get update && sudo apt-get install -y wkhtmltopdf
 
@@ -34,23 +34,26 @@ jobs:
           rm -rf docs/html docs/pdf
           mkdir -p docs/html docs/pdf
 
-      # 5️⃣ Generar Javadoc HTML
+      # 5️⃣ Generar Javadoc HTML sin frames
       - name: Generar Javadoc
-        run: mvn clean install javadoc:javadoc -DskipTests
+        run: mvn clean install javadoc:javadoc -DskipTests -DadditionalJOption="-noframes"
 
       # 6️⃣ Copiar HTML a docs/html
       - name: Copiar HTML
         run: cp -r target/site/apidocs/* docs/html/ || true
 
-      # 7️⃣ Generar PDF a partir del index.html
-      - name: Generar PDF
+      # 7️⃣ Convertir cada HTML a PDF individual
+      - name: Generar PDFs individuales
         run: |
           mkdir -p docs/pdf
-          if [ -f docs/html/index.html ]; then
-            wkhtmltopdf docs/html/index.html docs/pdf/Javadoc.pdf
-          else
-            echo "No se encontró index.html, PDF no generado"
-          fi
+          shopt -s globstar
+          for f in docs/html/**/*.html; do
+            # Reemplaza la ruta 'docs/html/' por 'docs/pdf/' y cambia extensión a .pdf
+            pdf_path="docs/pdf/${f#docs/html/}"
+            pdf_path="${pdf_path%.html}.pdf"
+            mkdir -p "$(dirname "$pdf_path")"
+            wkhtmltopdf --load-error-handling ignore "$f" "$pdf_path"
+          done
 
       # 8️⃣ Commit y push automático
       - name: Commit y push
@@ -58,7 +61,7 @@ jobs:
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
           git add -f docs/html docs/pdf
-          git commit -m "🚀 Actualización automática de Javadoc HTML y PDF" || echo "Sin cambios que commitear"
+          git commit -m "🚀 Actualización automática de Javadoc HTML y PDFs" || echo "Sin cambios que commitear"
           git push origin master
 
       # 9️⃣ Publicar HTML en rama javadoc (GitHub Pages)
