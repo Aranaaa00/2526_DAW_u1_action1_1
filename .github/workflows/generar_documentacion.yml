@@ -1,4 +1,4 @@
-name: Generar documentación Java con PDF enlazados
+name: Generar documentación Java con PDF y subir al repo
 
 on:
   push:
@@ -11,6 +11,8 @@ jobs:
     steps:
       - name: 📦 Checkout del repositorio
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false  # importante para usar token luego
 
       - name: ⚙️ Configurar Java
         uses: actions/setup-java@v4
@@ -18,12 +20,14 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: 🧩 Compilar y generar Javadoc HTML
+      - name: 🧩 Generar documentación Javadoc HTML
         run: |
           echo "Generando documentación HTML..."
           mvn -B clean javadoc:javadoc
-          echo "Contenido de target/site/apidocs:"
-          ls -R target/site/apidocs || true
+          mkdir -p docs/html
+          cp -r target/site/apidocs/* docs/html/ || true
+          echo "HTML copiado a docs/html:"
+          ls docs/html || true
 
       - name: 🧰 Instalar wkhtmltopdf
         run: |
@@ -33,34 +37,21 @@ jobs:
       - name: 📄 Convertir HTML a PDF (uno por clase)
         run: |
           mkdir -p docs/pdf
-          echo "Copiando documentación HTML a docs/html..."
-          mkdir -p docs/html
-          cp -r target/site/apidocs/* docs/html/ || true
-          echo "Buscando archivos HTML..."
-          find docs/html -name "*.html" -type f
-
-          echo "Convirtiendo archivos HTML a PDF..."
           for file in $(find docs/html -name "*.html" -type f); do
             filename=$(basename "$file" .html)
             echo "Convirtiendo $filename.html → $filename.pdf"
             wkhtmltopdf --enable-local-file-access "file://$(pwd)/$file" "docs/pdf/${filename}.pdf" || echo "Error al convertir $file"
           done
 
-          echo "PDFs generados:"
-          ls docs/pdf || true
-
-      - name: 📚 Crear índice HTML temporal
+      - name: 📘 Crear índice PDF
         run: |
-          echo "<html><head><meta charset='UTF-8'><title>Índice de documentación</title></head><body>" > docs/pdf/tmp_index.html
+          echo "<html><head><meta charset='UTF-8'><title>Índice PDF</title></head><body>" > docs/pdf/tmp_index.html
           echo "<h1>Documentación del proyecto</h1><ul>" >> docs/pdf/tmp_index.html
           for file in $(find docs/pdf -name "*.pdf" -type f ! -name "index.pdf"); do
             filename=$(basename "$file")
             echo "<li><a href='$filename'>$filename</a></li>" >> docs/pdf/tmp_index.html
           done
           echo "</ul></body></html>" >> docs/pdf/tmp_index.html
-
-      - name: 📘 Generar índice PDF
-        run: |
           wkhtmltopdf --enable-local-file-access "file://$(pwd)/docs/pdf/tmp_index.html" "docs/pdf/index.pdf"
 
       - name: ✅ Verificar PDFs generados
@@ -68,8 +59,18 @@ jobs:
           echo "Archivos PDF generados:"
           ls -lh docs/pdf
 
-      - name: 🚀 Subir PDFs como artefacto
-        uses: actions/upload-artifact@v4
-        with:
-          name: Documentacion_Javadoc_PDF
-          path: docs/pdf/
+      - name: 🚀 Subir PDFs y HTML al repositorio
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          git fetch origin master
+          git checkout master
+          git pull origin master
+          git add docs/html docs/pdf
+          if git diff --cached --quiet; then
+            echo "No hay cambios nuevos en la documentación."
+          else
+            git commit -m "🧾 Actualizar documentación generada automáticamente"
+            git push https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }} master
+            echo "Documentación actualizada en el repositorio."
+          fi
