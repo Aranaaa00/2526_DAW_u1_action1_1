@@ -42,11 +42,15 @@ jobs:
       - name: Copiar HTML
         run: cp -r target/site/apidocs/* docs/html/ || true
 
-      # 7️⃣ Convertir HTML a PDF
+      # 7️⃣ Generar PDF a partir del index.html
       - name: Generar PDF
         run: |
-          # Genera un PDF único combinando todas las páginas
-          wkhtmltopdf docs/html/**/*.html docs/pdf/Javadoc.pdf || true
+          mkdir -p docs/pdf
+          if [ -f docs/html/index.html ]; then
+            wkhtmltopdf docs/html/index.html docs/pdf/Javadoc.pdf
+          else
+            echo "No se encontró index.html, PDF no generado"
+          fi
 
       # 8️⃣ Commit y push automático
       - name: Commit y push
