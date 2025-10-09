@@ -27,18 +27,20 @@ jobs:
           java-version: 17
 
       # 3️⃣ Generar Javadoc HTML
-      - name: Generar Javadoc HTML
+      - name: Generar Javadoc
         run: mvn clean install javadoc:javadoc -DskipTests
 
-      # 4️⃣ Instalar Node.js y javadoc2md
-      - name: Instalar Node.js y javadoc2md
-        uses: actions/setup-node@v3
-        with:
-          node-version: 20
-      - name: Instalar javadoc2md globalmente
-        run: npm install -g javadoc2md
+      # 4️⃣ Comprobar si se generó
+      - name: Comprobar Javadoc
+        run: |
+          echo "Contenido de target/site/apidocs:"
+          ls -R target/site/apidocs || echo "❌ No se generó Javadoc"
 
-      # 5️⃣ Crear carpetas y copiar HTML
+      # 5️⃣ Instalar Pandoc
+      - name: Instalar Pandoc
+        run: sudo apt-get update && sudo apt-get install -y pandoc
+
+      # 6️⃣ Preparar carpetas
       - name: Preparar carpetas
         run: |
           rm -rf docs/html docs/markdown
@@ -46,30 +48,40 @@ jobs:
           mkdir -p docs/markdown
           cp -r target/site/apidocs/* docs/html/ || true
 
-      # 6️⃣ Generar Markdown real con javadoc2md
-      - name: Generar Markdown
+      # 7️⃣ Generar Markdown limpio de cada clase
+      - name: Convertir HTML a Markdown
         run: |
-          # Cada clase Java en src/main/java
-          find src/main/java -name "*.java" | while read file; do
-            # Obtener ruta relativa para el MD
-            class_path=${file#src/main/java/}
-            class_name=$(basename "$file" .java)
-            md_file="docs/markdown/${class_path%.java}.md"
+          find docs/html -name "*.html" | while read file; do
+            # Extraer nombre de la clase
+            base=$(basename "$file" .html)
+
+            # Crear ruta de salida en docs/markdown
+            md_file="docs/markdown/$base.md"
             mkdir -p $(dirname "$md_file")
-            javadoc2md "$file" > "$md_file"
+
+            # Extraer solo el contenido principal y convertir a Markdown
+            # - Elimina <noscript>, barra lateral y pie
+            # - Usa pandoc para convertir HTML a Markdown
+            content=$(sed -n '/<div class="contentContainer">/,/<div class="bottomNav">/p' "$file" | \
+                      sed '/<noscript>/,/<\/noscript>/d' | \
+                      sed '/<div class="topNav">/,/<\/div>/d' )
+
+            echo "$content" | pandoc -f html -t gfm -o "$md_file"
           done
 
-      # 7️⃣ Commit y push automático de HTML + Markdown
+          echo "✅ Markdown generado con contenido limpio de clases"
+
+      # 8️⃣ Commit y push automático de HTML + Markdown
       - name: Commit y push
         run: |
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
           git checkout master || git checkout -b master
           git add -f docs/html docs/markdown
-          git commit -m "🚀 Actualización de documentación HTML + Markdown" || echo "Sin cambios que commitear"
+          git commit -m "🚀 Actualización automática de documentación HTML + Markdown" || echo "Sin cambios que commitear"
           git push origin master
 
-      # 8️⃣ Publicar HTML en rama javadoc (GitHub Pages)
+      # 9️⃣ Publicar HTML en rama javadoc
       - name: Publicar Javadoc en javadoc
         uses: MathieuSoysal/Javadoc-publisher.yml@v3.0.2
         with:
