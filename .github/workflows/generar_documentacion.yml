@@ -1,5 +1,6 @@
 name: Deploy Javadoc + Markdown
 
+# Se ejecuta cuando hay push en master o main
 on:
   push:
     branches:
@@ -8,70 +9,71 @@ on:
 
 jobs:
   publish:
+    # Usamos Ubuntu en GitHub Actions
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: write  # Permite hacer commit y push
 
     steps:
       # 1️⃣ Checkout del repositorio
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: 0  # Necesario para poder push completo
 
-      # 2️⃣ Configurar JDK 17
+      # 2️⃣ Configurar Java 17
       - name: Configurar JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: 17
 
-      # 3️⃣ Generar Javadoc HTML
+      # 3️⃣ Generar el Javadoc HTML con Maven
       - name: Generar Javadoc
         run: mvn clean install javadoc:javadoc -DskipTests
 
-      # 4️⃣ Comprobar si se generó
+      # 4️⃣ Comprobar que el Javadoc se ha generado
       - name: Comprobar Javadoc
-        run: |
-          echo "Contenido de target/site/apidocs:"
-          ls -R target/site/apidocs || echo "❌ No se generó Javadoc"
+        run: ls -R target/site/apidocs || echo "No se generó Javadoc"
 
-      # 5️⃣ Instalar Pandoc
+      # 5️⃣ Instalar Pandoc (para convertir HTML a Markdown)
       - name: Instalar Pandoc
         run: sudo apt-get update && sudo apt-get install -y pandoc
 
-      # 6️⃣ Preparar carpetas
+      # 6️⃣ Preparar las carpetas docs/html y docs/markdown
       - name: Preparar carpetas
         run: |
-          rm -rf docs/html docs/markdown
-          mkdir -p docs/html
-          mkdir -p docs/markdown
-          cp -r target/site/apidocs/* docs/html/ || true
+          rm -rf docs/html docs/markdown       # Borrar versiones anteriores
+          mkdir -p docs/html docs/markdown    # Crear carpetas vacías
+          cp -r target/site/apidocs/* docs/html/ || true  # Copiar HTML a docs/html
 
-      # 7️⃣ Generar Markdown limpio de cada clase
+      # 7️⃣ Convertir cada archivo HTML a Markdown limpio
       - name: Convertir HTML a Markdown
         run: |
+          # Buscar todos los HTML en docs/html
           find docs/html -name "*.html" | while read file; do
-            # Extraer nombre de la clase
+            # Obtener el nombre de la clase sin extensión
             base=$(basename "$file" .html)
 
-            # Crear ruta de salida en docs/markdown
+            # Ruta de salida del Markdown
             md_file="docs/markdown/$base.md"
-            mkdir -p $(dirname "$md_file")
 
-            # Extraer solo el contenido principal y convertir a Markdown
-            # - Elimina <noscript>, barra lateral y pie
-            # - Usa pandoc para convertir HTML a Markdown
-            content=$(sed -n '/<div class="contentContainer">/,/<div class="bottomNav">/p' "$file" | \
-                      sed '/<noscript>/,/<\/noscript>/d' | \
-                      sed '/<div class="topNav">/,/<\/div>/d' )
+            # Convertir HTML completo a Markdown usando Pandoc
+            pandoc "$file" -f html -t gfm -o "$md_file"
 
-            echo "$content" | pandoc -f html -t gfm -o "$md_file"
+            # Limpiar Markdown: eliminar líneas de navegación y mensajes de JS
+            sed -i '/JavaScript is disabled/d' "$md_file"
+            sed -i '/Package/d' "$md_file"
+            sed -i '/Class/d' "$md_file"
+            sed -i '/Use/d' "$md_file"
+            sed -i '/Tree/d' "$md_file"
+            sed -i '/Index/d' "$md_file"
+            sed -i '/Help/d' "$md_file"
           done
 
-          echo "✅ Markdown generado con contenido limpio de clases"
+          echo "✅ Markdown generado con contenido completo de cada clase"
 
-      # 8️⃣ Commit y push automático de HTML + Markdown
+      # 8️⃣ Hacer commit y push de HTML + Markdown en master
       - name: Commit y push
         run: |
           git config --global user.name "github-actions[bot]"
@@ -81,12 +83,12 @@ jobs:
           git commit -m "🚀 Actualización automática de documentación HTML + Markdown" || echo "Sin cambios que commitear"
           git push origin master
 
-      # 9️⃣ Publicar HTML en rama javadoc
+      # 9️⃣ Publicar HTML en rama javadoc para GitHub Pages
       - name: Publicar Javadoc en javadoc
         uses: MathieuSoysal/Javadoc-publisher.yml@v3.0.2
         with:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          javadoc-branch: javadoc
+          javadoc-branch: javadoc        # Rama donde se publica el HTML
           java-version: 17
           target-folder: target/site/apidocs
           project: maven
