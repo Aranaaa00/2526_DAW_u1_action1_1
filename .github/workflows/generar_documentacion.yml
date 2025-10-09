@@ -13,55 +13,76 @@ jobs:
       contents: write
 
     steps:
+      # 1️⃣ Checkout del repositorio
       - name: Checkout del repositorio
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
+      # 2️⃣ Configurar JDK 17
       - name: Configurar JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: 17
 
-      # 1️⃣ Generar el Javadoc (forzado)
-      - name: Generar Javadoc (forzado)
+      # 3️⃣ Generar el Javadoc HTML
+      - name: Generar Javadoc
         run: mvn clean install javadoc:javadoc -DskipTests
 
-      # 2️⃣ Comprobar si realmente se generó
-      - name: Comprobar si se ha generado el Javadoc
+      # 4️⃣ Comprobar si se generó correctamente
+      - name: Comprobar Javadoc generado
         run: |
-          echo "📁 Contenido de target/site/apidocs:"
-          ls -R target/site/apidocs || echo "❌ No se ha generado el directorio target/site/apidocs"
+          echo "Contenido de target/site/apidocs:"
+          ls -R target/site/apidocs || echo "❌ No se generó el Javadoc"
 
-      # 3️⃣ Instalar Pandoc
+      # 5️⃣ Instalar Pandoc para conversión a Markdown
       - name: Instalar Pandoc
         run: sudo apt-get update && sudo apt-get install -y pandoc
 
-      # 4️⃣ Crear docs y convertir
-      - name: Crear docs y convertir
+      # 6️⃣ Limpiar, copiar y convertir
+      - name: Copiar y convertir documentación
         run: |
-          rm -rf docs
+          # Limpiar carpetas previas
+          rm -rf docs/html
+          rm -rf docs/markdown
           mkdir -p docs/html
           mkdir -p docs/markdown
 
-          if [ -d target/site/apidocs ]; then
-            cp -r target/site/apidocs/* docs/html/ || true
-            for file in $(find target/site/apidocs -name "*.html" 2>/dev/null); do
-              base=$(basename "$file" .html)
-              pandoc "$file" -f html -t gfm -o "docs/markdown/$base.md"
-            done
-          else
-            echo "⚠️ No hay apidocs generados"
-          fi
+          # Copiar HTML generado
+          cp -r target/site/apidocs/* docs/html/ || true
 
-          ls -R docs || echo "❌ La carpeta docs no se ha creado"
+          # Limpiar HTML para Markdown: eliminar barra lateral, pie y noscript
+          find docs/html -name "*.html" -exec sed -i \
+            -e '/<noscript>/,/<\/noscript>/d' \
+            -e '/<div class="topNav">/,/<\/div>/d' \
+            -e '/<div class="bottomNav">/,/<\/div>/d' {} \;
 
-      # 5️⃣ Commit y push
+          # Convertir HTML limpio a Markdown
+          for file in $(find docs/html -name "*.html"); do
+            base=$(basename "$file" .html)
+            pandoc "$file" -f html -t gfm -o "docs/markdown/$base.md"
+          done
+
+          echo "✅ Conversión completada: Markdown limpio con contenido de clases y métodos"
+
+      # 7️⃣ Commit y push automático de HTML + Markdown en master
       - name: Commit y push automático
         run: |
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
-          git add -f docs
-          git commit -m "🚀 Documentación actualizada (HTML + Markdown)" || echo "Sin cambios que commitear"
+
+          git checkout master || git checkout -b master
+          git add -f docs/html docs/markdown
+          git commit -m "🚀 Actualización automática de documentación (HTML + Markdown)" || echo "Sin cambios que commitear"
           git push origin master
+
+      # 8️⃣ Publicar HTML en la rama javadoc
+      - name: Publicar Javadoc en rama javadoc
+        uses: MathieuSoysal/Javadoc-publisher.yml@v3.0.2
+        with:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          javadoc-branch: javadoc
+          java-version: 17
+          target-folder: target/site/apidocs
+          project: maven
