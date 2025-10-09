@@ -40,13 +40,12 @@ jobs:
       - name: Copiar HTML a docs/html
         run: cp -r target/site/apidocs/* docs/html/ || true
 
-      # 6️⃣ Generar Markdown directamente desde los comentarios Javadoc
+      # 6️⃣ Generar Markdown desde comentarios Javadoc usando doclet (dependencia Maven)
       - name: Generar Markdown Javadoc
         run: |
-          # Aquí asumimos que tienes javadoc-markdown-doclet.jar en tu repositorio o como dependencia
           mvn javadoc:javadoc \
             -Ddoclet=org.abnaxos.javadocmd.MarkdownDoclet \
-            -DdocletPath=path/to/javadoc-markdown-doclet.jar \
+            -DdocletPath=$HOME/.m2/repository/org/abnaxos/javadoc-markdown-doclet/1.3.1/javadoc-markdown-doclet-1.3.1.jar \
             -DoutputDirectory=docs/markdown \
             -DdetectJavaVersion=true
 
