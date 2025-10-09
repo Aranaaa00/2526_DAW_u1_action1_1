@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 
@@ -13,8 +14,29 @@
         <maven.compiler.target>17</maven.compiler.target>
     </properties>
     
+    <dependencies>
+        <!-- Doclet Marklet para generar Markdown desde Javadoc -->
+        <dependency>
+            <groupId>fr.faylixe</groupId>
+            <artifactId>marklet</artifactId>
+            <version>1.1.0</version>
+        </dependency>
+    </dependencies>
+    
     <build>
         <plugins>
+            <!-- Compilador Java -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.11.0</version>
+                <configuration>
+                    <source>${maven.compiler.source}</source>
+                    <target>${maven.compiler.target}</target>
+                </configuration>
+            </plugin>
+            
+            <!-- Generación de Javadoc HTML + Markdown -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-javadoc-plugin</artifactId>
@@ -35,12 +57,4 @@
             </plugin>
         </plugins>
     </build>
-    
-    <dependencies>
-        <dependency>
-            <groupId>ch.raffael.markdown-doclet</groupId>
-            <artifactId>markdown-doclet</artifactId>
-            <version>1.4</version>
-        </dependency>
-    </dependencies>
 </project>
