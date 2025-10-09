@@ -3,6 +3,7 @@
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 
                              http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    
     <modelVersion>4.0.0</modelVersion>
     
     <groupId>com.example</groupId>
@@ -14,15 +15,6 @@
         <maven.compiler.target>17</maven.compiler.target>
     </properties>
     
-    <dependencies>
-        <!-- Doclet Marklet para generar Markdown desde Javadoc -->
-        <dependency>
-            <groupId>fr.faylixe</groupId>
-            <artifactId>marklet</artifactId>
-            <version>1.1.0</version>
-        </dependency>
-    </dependencies>
-    
     <build>
         <plugins>
             <!-- Compilador Java -->
@@ -30,29 +22,15 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
                 <version>3.11.0</version>
-                <configuration>
-                    <source>${maven.compiler.source}</source>
-                    <target>${maven.compiler.target}</target>
-                </configuration>
             </plugin>
             
-            <!-- Generación de Javadoc HTML + Markdown -->
+            <!-- Javadoc Plugin -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-javadoc-plugin</artifactId>
                 <version>3.3.2</version>
                 <configuration>
-                    <!-- HTML -->
                     <reportOutputDirectory>${project.build.directory}/site/apidocs</reportOutputDirectory>
-                    
-                    <!-- Markdown -->
-                    <doclet>fr.faylixe.marklet.Marklet</doclet>
-                    <docletArtifact>
-                        <groupId>fr.faylixe</groupId>
-                        <artifactId>marklet</artifactId>
-                        <version>1.1.0</version>
-                    </docletArtifact>
-                    <outputDirectory>${project.build.directory}/apidocs</outputDirectory>
                 </configuration>
             </plugin>
         </plugins>

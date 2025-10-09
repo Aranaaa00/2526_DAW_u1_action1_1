@@ -1,4 +1,4 @@
-name: Deploy Javadoc HTML + Markdown
+name: Deploy Javadoc HTML
 
 on:
   push:
@@ -13,49 +13,42 @@ jobs:
       contents: write
 
     steps:
-      # 1️⃣ Checkout del repositorio
+      # 1️⃣ Checkout
       - name: Checkout
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       # 2️⃣ Configurar JDK 17
-      - name: Configurar JDK 17
+      - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: 17
 
-      # 3️⃣ Limpiar carpetas previas
-      - name: Preparar carpetas
+      # 3️⃣ Limpiar carpeta HTML previa
+      - name: Limpiar carpeta
         run: |
-          rm -rf docs/html docs/markdown
-          mkdir -p docs/html docs/markdown
+          rm -rf docs/html
+          mkdir -p docs/html
 
-      # 4️⃣ Generar Javadoc HTML + Markdown con Marklet
+      # 4️⃣ Generar Javadoc HTML
       - name: Generar Javadoc
         run: mvn clean install javadoc:javadoc -DskipTests
 
       # 5️⃣ Copiar HTML a docs/html
-      - name: Copiar HTML a docs/html
+      - name: Copiar HTML
         run: cp -r target/site/apidocs/* docs/html/ || true
 
-      # 6️⃣ Copiar Markdown a docs/markdown
-      - name: Copiar Markdown a docs/markdown
-        run: cp -r target/apidocs/* docs/markdown/ || true
-
-      # 7️⃣ Commit y push de HTML + Markdown en master
+      # 6️⃣ Commit y push automático
       - name: Commit y push
         run: |
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
-          git checkout master || git checkout -b master
-          git add -f docs/html docs/markdown
-          git commit -m "🚀 Actualización automática de documentación HTML + Markdown" || echo "Sin cambios que commitear"
+          git add -f docs/html
+          git commit -m "🚀 Actualización automática de Javadoc HTML" || echo "Sin cambios que commitear"
           git push origin master
 
-      # 8️⃣ Publicar HTML en la rama javadoc (GitHub Pages)
-      - name: Publicar HTML en javadoc
+      # 7️⃣ Publicar HTML en rama javadoc (GitHub Pages)
+      - name: Publicar en javadoc
         uses: MathieuSoysal/Javadoc-publisher.yml@v3.0.2
         with:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
