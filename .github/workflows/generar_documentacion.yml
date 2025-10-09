@@ -32,7 +32,7 @@ jobs:
           rm -rf docs/html docs/markdown
           mkdir -p docs/html docs/markdown
 
-      # 4️⃣ Generar HTML completo del Javadoc
+      # 4️⃣ Generar Javadoc HTML
       - name: Generar Javadoc HTML
         run: mvn clean install javadoc:javadoc -DskipTests
 
@@ -40,12 +40,11 @@ jobs:
       - name: Copiar HTML a docs/html
         run: cp -r target/site/apidocs/* docs/html/ || true
 
-      # 6️⃣ Generar Markdown desde comentarios Javadoc usando doclet (dependencia Maven)
+      # 6️⃣ Generar Markdown usando markdown-doclet
       - name: Generar Markdown Javadoc
         run: |
           mvn javadoc:javadoc \
-            -Ddoclet=org.abnaxos.javadocmd.MarkdownDoclet \
-            -DdocletPath=$HOME/.m2/repository/org/abnaxos/javadoc-markdown-doclet/1.3.1/javadoc-markdown-doclet-1.3.1.jar \
+            -Ddoclet=ch.raffael.markdown-doclet.MarkdownDoclet \
             -DoutputDirectory=docs/markdown \
             -DdetectJavaVersion=true
 
