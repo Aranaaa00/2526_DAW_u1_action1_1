@@ -32,21 +32,17 @@ jobs:
           rm -rf docs/html docs/markdown
           mkdir -p docs/html docs/markdown
 
-      # 4️⃣ Generar Javadoc HTML
-      - name: Generar Javadoc HTML
+      # 4️⃣ Generar Javadoc HTML + Markdown
+      - name: Generar Javadoc
         run: mvn clean install javadoc:javadoc -DskipTests
 
       # 5️⃣ Copiar HTML a docs/html
       - name: Copiar HTML a docs/html
         run: cp -r target/site/apidocs/* docs/html/ || true
 
-      # 6️⃣ Generar Markdown usando markdown-doclet
-      - name: Generar Markdown Javadoc
-        run: |
-          mvn javadoc:javadoc \
-            -Ddoclet=ch.raffael.markdown-doclet.MarkdownDoclet \
-            -DoutputDirectory=docs/markdown \
-            -DdetectJavaVersion=true
+      # 6️⃣ Copiar Markdown a docs/markdown
+      - name: Copiar Markdown a docs/markdown
+        run: cp -r target/apidocs/* docs/markdown/ || true
 
       # 7️⃣ Commit y push de HTML + Markdown en master
       - name: Commit y push

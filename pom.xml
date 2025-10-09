@@ -20,13 +20,25 @@
                 <artifactId>maven-javadoc-plugin</artifactId>
                 <version>3.2.0</version>
                 <configuration>
-                    <doclet>ch.raffael.markdown-doclet.MarkdownDoclet</doclet>
+                    <reportOutputDirectory>${project.build.directory}/site/apidocs</reportOutputDirectory>
+                    
+                    <doclet>io.github.markdown_javadoc.MarkdownDoclet</doclet>
                     <docletArtifact>
-                        <groupId>ch.raffael.markdown-doclet</groupId>
-                        <artifactId>markdown-doclet</artifactId>
-                        <version>1.4</version>
+                        <groupId>io.github.markdown-javadoc</groupId>
+                        <artifactId>markdown-javadoc</artifactId>
+                        <version>1.0.4</version>
                     </docletArtifact>
                     <outputDirectory>${project.build.directory}/apidocs</outputDirectory>
+                </configuration>
+            </plugin>
+            
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.11.0</version>
+                <configuration>
+                    <source>${maven.compiler.source}</source>
+                    <target>${maven.compiler.target}</target>
                 </configuration>
             </plugin>
         </plugins>
@@ -34,10 +46,9 @@
     
     <dependencies>
         <dependency>
-            <groupId>ch.raffael.markdown-doclet</groupId>
-            <artifactId>markdown-doclet</artifactId>
-            <version>1.4</version>
+            <groupId>io.github.markdown-javadoc</groupId>
+            <artifactId>markdown-javadoc</artifactId>
+            <version>1.0.4</version>
         </dependency>
     </dependencies>
-
 </project>
