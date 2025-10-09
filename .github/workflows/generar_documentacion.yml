@@ -32,7 +32,7 @@ jobs:
           rm -rf docs/html docs/markdown
           mkdir -p docs/html docs/markdown
 
-      # 4️⃣ Generar Javadoc HTML + Markdown
+      # 4️⃣ Generar Javadoc HTML + Markdown con Marklet
       - name: Generar Javadoc
         run: mvn clean install javadoc:javadoc -DskipTests
 

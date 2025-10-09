@@ -20,26 +20,17 @@
                 <artifactId>maven-javadoc-plugin</artifactId>
                 <version>3.3.2</version>
                 <configuration>
-
+                    <!-- HTML -->
                     <reportOutputDirectory>${project.build.directory}/site/apidocs</reportOutputDirectory>
-
-                    <doclet>ch.raffael.markdown.MarkdownDoclet</doclet>
+                    
+                    <!-- Markdown -->
+                    <doclet>fr.faylixe.marklet.Marklet</doclet>
                     <docletArtifact>
-                        <groupId>ch.raffael.markdown-doclet</groupId>
-                        <artifactId>markdown-doclet</artifactId>
-                        <version>1.4</version>
+                        <groupId>fr.faylixe</groupId>
+                        <artifactId>marklet</artifactId>
+                        <version>1.1.0</version>
                     </docletArtifact>
                     <outputDirectory>${project.build.directory}/apidocs</outputDirectory>
-                </configuration>
-            </plugin>
-
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-compiler-plugin</artifactId>
-                <version>3.11.0</version>
-                <configuration>
-                    <source>${maven.compiler.source}</source>
-                    <target>${maven.compiler.target}</target>
                 </configuration>
             </plugin>
         </plugins>
