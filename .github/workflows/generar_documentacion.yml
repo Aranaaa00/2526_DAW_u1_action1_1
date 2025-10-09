@@ -22,11 +22,50 @@ jobs:
           distribution: 'temurin'
           java-version: 17
 
-      - name: Generar Javadoc
-        run: 
-            mvn javadoc:javadoc
+      # 🔹 1️⃣ Generar la documentación Javadoc en HTML
+      - name: Generar Javadoc (HTML)
+        run: mvn javadoc:javadoc
 
-      - name: Publicar Javadoc
+      # 🔹 2️⃣ Instalar Pandoc para la conversión
+      - name: Instalar herramientas para conversión
+        run: sudo apt-get update && sudo apt-get install -y pandoc
+
+      # 🔹 3️⃣ Copiar HTML al repositorio y convertir a Markdown
+      - name: Copiar y convertir documentación
+        run: |
+          # Limpiar carpetas antiguas
+          rm -rf docs/html
+          rm -rf docs/markdown
+          
+          # Crear carpetas
+          mkdir -p docs/html
+          mkdir -p docs/markdown
+
+          # Copiar todos los HTML generados por Maven a docs/html
+          cp -r target/site/apidocs/* docs/html/ || true
+
+          # Convertir cada HTML a Markdown
+          for file in $(find target/site/apidocs -name "*.html"); do
+            base=$(basename "$file" .html)
+            pandoc "$file" -f html -t gfm -o "docs/markdown/$base.md"
+          done
+
+          echo "✅ Conversión completada: HTML → docs/html | Markdown → docs/markdown"
+
+      # 🔹 4️⃣ Commit automático de HTML + Markdown en master
+      - name: Commit y push automático (HTML + Markdown)
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+
+          # Asegurar que hay cambios nuevos
+          git add docs/html docs/markdown
+          git diff --cached --quiet && echo "Sin cambios nuevos, no se hará commit" || git commit -m "🚀 Actualización automática de documentación (HTML + Markdown)"
+          
+          git push origin master
+
+      # 🔹 5️⃣ Publicar los HTML también en la rama javadoc (para GitHub Pages)
+      - name: Publicar Javadoc en rama javadoc
         uses: MathieuSoysal/Javadoc-publisher.yml@v3.0.2
         with:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -34,33 +73,3 @@ jobs:
           java-version: 17
           target-folder: target/site/apidocs
           project: maven
-
-    # 🔹 Nuevo paso: Convertir Javadoc HTML a Markdown
-      - name: Instalar herramientas para conversión
-        run: sudo apt-get update && sudo apt-get install -y pandoc
-
-      - name: Convertir documentación a Markdown
-        run: |
-          mkdir -p docs/markdown
-          for file in $(find target/site/apidocs -name "*.html"); do
-            base=$(basename "$file" .html)
-            pandoc "$file" -f html -t gfm -o "docs/markdown/$base.md"
-          done
-
-    # Crear un commit para registrar la actualización del HTML
-      - name: Commit y push automático
-        run: |
-          git config --global user.name "github-actions[bot]"
-          git config --global user.email "github-actions[bot]@users.noreply.github.com"
-          git add -A
-          git commit --allow-empty -m "✅ Confirmación automática de Javadoc generado"
-          git push origin master
-    
-    # Crear y hacer commit del Markdown
-      - name: Commit y push de Markdown
-        run: |
-          git config --global user.name "github-actions[bot]"
-          git config --global user.email "github-actions[bot]@users.noreply.github.com"
-          git add docs/markdown
-          git commit --allow-empty -m "📄 Documentación Javadoc convertida a Markdown"
-          git push origin master
