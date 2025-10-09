@@ -1,4 +1,4 @@
-name: Deploy Javadoc
+name: Deploy Javadoc + Markdown
 
 on:
   push:
@@ -14,7 +14,7 @@ jobs:
 
     steps:
       # 1️⃣ Checkout del repositorio
-      - name: Checkout del repositorio
+      - name: Checkout
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -26,59 +26,51 @@ jobs:
           distribution: 'temurin'
           java-version: 17
 
-      # 3️⃣ Generar el Javadoc HTML
-      - name: Generar Javadoc
+      # 3️⃣ Generar Javadoc HTML
+      - name: Generar Javadoc HTML
         run: mvn clean install javadoc:javadoc -DskipTests
 
-      # 4️⃣ Comprobar si se generó correctamente
-      - name: Comprobar Javadoc generado
-        run: |
-          echo "Contenido de target/site/apidocs:"
-          ls -R target/site/apidocs || echo "❌ No se generó el Javadoc"
+      # 4️⃣ Instalar Node.js y javadoc2md
+      - name: Instalar Node.js y javadoc2md
+        uses: actions/setup-node@v3
+        with:
+          node-version: 20
+      - name: Instalar javadoc2md globalmente
+        run: npm install -g javadoc2md
 
-      # 5️⃣ Instalar Pandoc para conversión a Markdown
-      - name: Instalar Pandoc
-        run: sudo apt-get update && sudo apt-get install -y pandoc
-
-      # 6️⃣ Limpiar, copiar y convertir
-      - name: Copiar y convertir documentación
+      # 5️⃣ Crear carpetas y copiar HTML
+      - name: Preparar carpetas
         run: |
-          # Limpiar carpetas previas
-          rm -rf docs/html
-          rm -rf docs/markdown
+          rm -rf docs/html docs/markdown
           mkdir -p docs/html
           mkdir -p docs/markdown
-
-          # Copiar HTML generado
           cp -r target/site/apidocs/* docs/html/ || true
 
-          # Limpiar HTML para Markdown: eliminar barra lateral, pie y noscript
-          find docs/html -name "*.html" -exec sed -i \
-            -e '/<noscript>/,/<\/noscript>/d' \
-            -e '/<div class="topNav">/,/<\/div>/d' \
-            -e '/<div class="bottomNav">/,/<\/div>/d' {} \;
-
-          # Convertir HTML limpio a Markdown
-          for file in $(find docs/html -name "*.html"); do
-            base=$(basename "$file" .html)
-            pandoc "$file" -f html -t gfm -o "docs/markdown/$base.md"
+      # 6️⃣ Generar Markdown real con javadoc2md
+      - name: Generar Markdown
+        run: |
+          # Cada clase Java en src/main/java
+          find src/main/java -name "*.java" | while read file; do
+            # Obtener ruta relativa para el MD
+            class_path=${file#src/main/java/}
+            class_name=$(basename "$file" .java)
+            md_file="docs/markdown/${class_path%.java}.md"
+            mkdir -p $(dirname "$md_file")
+            javadoc2md "$file" > "$md_file"
           done
 
-          echo "✅ Conversión completada: Markdown limpio con contenido de clases y métodos"
-
-      # 7️⃣ Commit y push automático de HTML + Markdown en master
-      - name: Commit y push automático
+      # 7️⃣ Commit y push automático de HTML + Markdown
+      - name: Commit y push
         run: |
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
-
           git checkout master || git checkout -b master
           git add -f docs/html docs/markdown
-          git commit -m "🚀 Actualización automática de documentación (HTML + Markdown)" || echo "Sin cambios que commitear"
+          git commit -m "🚀 Actualización de documentación HTML + Markdown" || echo "Sin cambios que commitear"
           git push origin master
 
-      # 8️⃣ Publicar HTML en la rama javadoc
-      - name: Publicar Javadoc en rama javadoc
+      # 8️⃣ Publicar HTML en rama javadoc (GitHub Pages)
+      - name: Publicar Javadoc en javadoc
         uses: MathieuSoysal/Javadoc-publisher.yml@v3.0.2
         with:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
