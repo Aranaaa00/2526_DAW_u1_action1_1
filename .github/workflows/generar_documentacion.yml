@@ -24,7 +24,6 @@ jobs:
 
       - name: Generar Javadoc
         run: 
-            mkdir -p docs/html
             mvn javadoc:javadoc
 
       - name: Publicar Javadoc
@@ -41,6 +40,6 @@ jobs:
         run: |
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
-          git add docs/html
+          git add -A
           git commit --allow-empty -m "✅ Confirmación automática de Javadoc generado"
           git push origin master
