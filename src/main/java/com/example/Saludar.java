@@ -15,7 +15,7 @@ public class Saludar {
     }
 
     /*
-     * Este metodo hace un print del saludo con el parámetro enviado
+     * Este metodo hace un print del saludo con el parámetro enviado.
      */
     public static void main(String[] args) {
         Saludar.saludo("Manuel");
