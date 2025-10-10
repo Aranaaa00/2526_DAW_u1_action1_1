@@ -7,6 +7,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
       - name: 📦 Checkout del repositorio
@@ -47,11 +49,6 @@ jobs:
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
           
-          git add docs/html docs/pdf
-          if git diff --cached --quiet; then
-            echo "No hay cambios nuevos en la documentación."
-          else
-            git commit -m "🧾 Actualizar documentación generada automáticamente"
-            git push https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }} master
-            echo "Documentación actualizada en el repositorio."
-          fi
+          git add docs
+          git commit -m "🧾 Actualizar documentación generada automáticamente"
+          git push origin master
